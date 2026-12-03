@@ -146,3 +146,32 @@ sampleField(field, pw, ph, w, h, x, y);   // bilinear between pixel centres, the
   (i + 0.5, height − j − 0.5); an app scales by `pxPerMm` around its origin.
 - `sampleField` holds the edge pixel out to the picture's border and is 0
   outside it; it takes floats or bytes.
+
+## core/edges — a rounded or chamfered edge as data
+
+The profile of an edge and the terraces that stand for it, in mm; no CSG
+(`csg/terraces` stacks them into a solid, `docs/csg.md`). Plate Builder
+rounds its plate's edges and its raised texts' tops with it, ClayForm its
+letters on a wall and in its mark's relief.
+
+```ts
+edgeInset(size, 'fillet', t);              // the section's inset at a depth t under the face: size at 0, 0 at t ≥ size
+edgeLevels(size, profile, EDGE_STEP.export);    // the terraces { t, inset }, each piece of the profile ≤ step
+keptEdgeLevels(size, profile, step);       // those closer than EDGE_MIN_GAP merged, the wall's own dropped
+topEdgeSlabs(z0, top, size, profile, step);     // a prism's slabs { inset, z0, z1 }: the wall, then the terraces
+segmentsFor(radius);                       // a circle's segments within CHORD_TOLERANCE (0.01 mm), a multiple of 4
+```
+
+- `EDGE_PROFILES` is `['fillet', 'chamfer']`: a quarter circle or a 45°
+  line. `EDGE_STEP` is `{ preview: 0.5, export: 0.1 }`: a fillet of 1 mm
+  is 4 terraces in a preview and 16 in an export; never fewer than 4 or
+  more than 48.
+- Both profiles are symmetric about their diagonal, so `edgeInset` is its
+  own inverse: it also gives how far the face drops at a distance t in from
+  the outline — what a relief sampled on a grid needs (ClayForm's mark).
+- Every terrace's heights are moved by `EDGE_JITTER` (2.3 µm) off the
+  profile's round fractions, which would otherwise fall on an app's own
+  planes; neighbouring insets differ by at least `EDGE_MIN_GAP` (25 µm), so
+  their rings never cross.
+- A plate's own slabs (both edges, a rim, edges that meet) are Plate
+  Builder's, built on `keptEdgeLevels`.

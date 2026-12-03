@@ -4,7 +4,7 @@ The shared pieces of the 3D-printing tools — the apps below and the ones to
 come: the controls panel, undo, storage, presets, the mobile sheet, the
 progress bar, the worker queue, STL, the 3D view, the list card and the
 message list, booleans on manifold and the printed thread, fonts, text
-rasters and picture import, the smoke harness and the design code they
+rasters and picture import, rounded letter edges, the smoke harness and the design code they
 share.
 
 A source-only TypeScript package: no build step, installed by a git tag.
@@ -28,7 +28,7 @@ status.
 ## Install
 
 ```json
-"dependencies": { "maker-kit": "github:dmitryweiner/maker-kit#v0.6.0" }
+"dependencies": { "maker-kit": "github:dmitryweiner/maker-kit#v0.7.0" }
 ```
 
 Each module is its own entry point, so an app imports only what it uses:
@@ -61,11 +61,11 @@ The app's toolchain compiles the kit's sources:
 
 | Group | Modules | Docs |
 |---|---|---|
-| `core` — no DOM | `message`, `format`, `history`, `storage`, `projectFile`, `presets`, `progress` | [docs/core.md](docs/core.md) |
-| `ui` — the page, no three | `controls`, `stepper`, `card`, `listCard`, `messageList`, `sheet`, `progress`, `banner`, `modal`, `presetList`, `historyKeys`, `languagePicker`, `dom`, `timers`, `files` | [docs/ui.md](docs/ui.md) |
-| `3d` | `mesh`, `validate`, `stl` (no three), `viewer` (three) | [docs/3d.md](docs/3d.md) |
+| `core` — no DOM | `message`, `format`, `history`, `storage`, `projectFile`, `presets`, `progress`, `raster`, `edges` | [docs/core.md](docs/core.md) |
+| `ui` — the page, no three | `controls`, `stepper`, `card`, `listCard`, `messageList`, `sheet`, `progress`, `banner`, `modal`, `presetList`, `historyKeys`, `languagePicker`, `dom`, `timers`, `files`, `fonts`, `textRaster`, `imageImport` | [docs/ui.md](docs/ui.md) |
+| `3d` | `mesh`, `validate`, `stl`, `heightfield` (no three), `viewer` (three) | [docs/3d.md](docs/3d.md) |
 | `worker` | `protocol`, `client`, `serve` | [docs/worker.md](docs/worker.md) |
-| `csg` — a worker's, manifold-3d | `manifold`, `thread` | [docs/csg.md](docs/csg.md) |
+| `csg` — a worker's, manifold-3d | `manifold`, `thread`, `terraces` | [docs/csg.md](docs/csg.md) |
 | `i18n` | the kit's strings in en, ru, uk, he | [docs/core.md](docs/core.md#i18n--the-kits-strings) |
 | `styles` | `tokens.css`, `kit.css` | [docs/design.md](docs/design.md) |
 | `harness` | the Playwright plumbing of an app's smoke | [docs/harness.md](docs/harness.md) |
