@@ -75,6 +75,7 @@ None at the moment.
 | Apps on `v0.5.2` | done (2026-11-20): plate-builder #25 (from `v0.4.0`), cast-builder #21 (from `v0.4.1`), case-constructor #24 and clayform #15 (from `v0.5.1`); no app code changed, each one's `check` and `smoke --preview` pass; MathSculpt is on it since mathsculpt #13. In the same round undo and redo became ↩ ↪ in their text form (#31, the design code): plate-builder #26, mathsculpt #15, and in the three bump PRs; no kit tag, as nothing an app imports changed |
 | `v0.5.3` — the name button's width | (2026-11-22, asked in Plate Builder's `plans/PLAN-TEXT-MAGNETS.md`): on a desktop the project's name button is 240 px whatever the name or the `●`, the first to give way on a narrow bar; the tag also carries #31's ↩ ↪. Plate Builder moves to it; the other apps when they next move |
 | K8 — text, fonts and pictures | (2026-11-26, "K8 in detail" below): `ui/fonts`, `ui/textRaster`, `ui/imageImport`, `core/raster`, `3d/heightfield`, from Plate Builder's code and what ClayForm and Case Constructor repeat; tag `v0.6.0`. ClayForm moves to it with its side text and picture (clayform's `plans/PLAN-DECOR.md`), then Plate Builder and Case Constructor drop their copies |
+| K9 — rounded letter edges | (2026-12-03, "K9 in detail" below): `core/edges` and `csg/terraces`, from Plate Builder's letter edges (its M14), for ClayForm's letters on a wall; tag `v0.7.0`. ClayForm moves to it with its letter smoothing (clayform's `plans/PLAN-TEXT.md`), Plate Builder drops its copies |
 
 Where a module's API below differs from what was built, the deviation at
 the end of this file and `docs/` are right.
@@ -925,6 +926,28 @@ In the same tag, a missing case of `ui/card` that ClayForm's wave card
 meets: a card folding inside another (its second wave, its mark's logo).
 The kit's rules for an on or folded card reached every card inside it; they
 now take the card's own head and body only (child combinators).
+
+## K9 in detail (2026-12-03)
+
+ClayForm asks for Plate Builder's letter smoothing on its vessel's side
+text: the raised letters' top edges a quarter circle or a 45° chamfer, an
+engraved letter's groove the negative of such a stamp (its floor's edges
+rounded). Plate Builder's profile, terraces and the terraced mesh are then
+needed by two apps, so they come into the kit:
+
+| Module | From | Who uses it |
+|---|---|---|
+| `core/edges` — `EDGE_PROFILES`, `EDGE_STEP`, `EDGE_JITTER`, `EDGE_MIN_GAP`, `edgeInset`, `edgeLevels`, `keptEdgeLevels`, `topEdgeSlabs`; `CHORD_TOLERANCE`, `segmentsFor` | Plate Builder's `geo/edges.ts` (its plate's own slabs stay there) and `geo/outline.ts` | Plate Builder (the plate's edges, raised texts), ClayForm (side text, the mark's soft relief) |
+| `csg/terraces` — `terraceSolid`, `shrunkRings`, `topEdgePrism` | Plate Builder's `worker/build.ts` (`raisedText` becomes `topEdgePrism`) | Plate Builder, ClayForm (workers) |
+
+The changes against the copies: `keptLevels` is exported as
+`keptEdgeLevels`, for the plate's own `edgeSlabs`; `terraceSolid` closes
+its mesh by `toManifold` (its message, not Plate Builder's "the edges'
+terraces"); `topEdgePrism` takes the section, its foot and top and the
+edge in one object, and is the plain prism at size 0. `edgeInset` is its
+own inverse (both profiles are symmetric about their diagonal): ClayForm's
+mark, a relief on a grid, takes from it how far a letter's face drops at a
+distance in from its outline.
 
 ## Risks
 

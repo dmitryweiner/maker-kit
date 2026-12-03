@@ -1,8 +1,8 @@
 # csg — booleans on manifold-3d, in a worker
 
 `maker-kit/csg/*` is the bridge to [manifold-3d](https://github.com/elalish/manifold)
-(WASM) that every app's `csg.ts` repeated, and the printed thread two of
-them build. It runs in an app's job worker: the page never loads the WASM
+(WASM) that every app's `csg.ts` repeated, the printed thread two of them
+build, and the terraces of a rounded edge. It runs in an app's job worker: the page never loads the WASM
 (each app's CI greps its main chunk for `manifold`).
 
 `manifold-3d` is an optional peer dependency: an app that builds solids
@@ -82,3 +82,38 @@ const nut = scope.keep(block.subtract(hole));
 - Slices: a slice per point makes needle-thin triangles that slow every
   boolean on them (Cast Builder: 16 slices per turn against 48 points).
 - Sizes, screws, heads, stops and the fit's limits are the app's.
+
+## csg/terraces
+
+A rounded or chamfered top edge of an arbitrary section (a plate's outline,
+the letters of a text), built from the terraces of `core/edges`
+(`docs/core.md`): each slab is the section shrunk by the profile's inset,
+and the stack is one mesh made directly, not a union of prisms (the union
+is many times slower: every slab's cap crosses every wall of its
+neighbours).
+
+```ts
+import { EDGE_STEP } from 'maker-kit/core/edges';
+import { shrunkRings, terraceSolid, topEdgePrism } from 'maker-kit/csg/terraces';
+
+// a raised text from inside the base to 1.5 mm over it, its top edge a 0.5 mm fillet
+const text = topEdgePrism(csg, scope, letters, { z0: -1, top: 1.5, size: 0.5, profile: 'fillet', step: EDGE_STEP.export });
+```
+
+- **`topEdgePrism(csg, scope, section, { z0, top, size, profile, step })`**:
+  the section's prism with its top edge rounded or chamfered; with
+  `size` 0 the plain prism. A stroke thinner than twice the edge has no
+  terrace there, so it ends lower, in a ridge — what a ball rolled along it
+  leaves; a letter is never cut through. Its foot and walls below the edge
+  stay as the section's.
+- **`terraceSolid(csg, scope, terraces)`**: any stack of slabs, bottom to
+  top, each `{ inset, z0, z1, rings }` starting where the last ends; a
+  neighbour may be wider or narrower (Plate Builder stacks a bottom edge,
+  the wall and a top edge). Throws as `toManifold` does if the stack is not
+  closed: two neighbours' rings must not touch, which `core/edges` keeps by
+  its `EDGE_MIN_GAP`.
+- **`shrunkRings(scope, section, inset)`**: the section offset inwards with
+  round joins (`segmentsFor` the inset) and simplified, as rings; empty
+  where the inset swallows it.
+- A mirrored solid (`mirror([0, 0, 1])`) is an engraved letter's cutter
+  with its floor's edges rounded: the stamp's negative (ClayForm).
