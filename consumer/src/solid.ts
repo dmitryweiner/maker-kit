@@ -4,12 +4,12 @@
 
 import { CsgScope, fromManifold, initCSG, outerOutline, toManifold } from 'maker-kit/csg/manifold';
 import { symmetricForm, threadRod } from 'maker-kit/csg/thread';
-import { topEdgePrism } from 'maker-kit/csg/terraces';
+import { letterPrism } from 'maker-kit/csg/terraces';
 import { EDGE_STEP } from 'maker-kit/core/edges';
 import { boxMesh } from 'maker-kit/3d/mesh';
 import { moduleWorker, WorkerClient } from 'maker-kit/worker/client';
 
-/** The volume of an M10 × 2 rod 10 mm long, round-tripped through a mesh, of a filled square ring and of a chamfered block. */
+/** The volume of an M10 × 2 rod 10 mm long, round-tripped through a mesh, of a filled square ring and of a block with chamfered top and foot. */
 export async function rodVolume(): Promise<{ rod: number; box: number; outline: number; chamfered: number }> {
   const csg = await initCSG();
   const scope = new CsgScope();
@@ -19,7 +19,7 @@ export async function rodVolume(): Promise<{ rod: number; box: number; outline: 
     const box = scope.keep(toManifold(csg, boxMesh(2, 3, 4)));
     const ring = scope.keep(scope.keep(csg.CrossSection.square([4, 4], true)).subtract(scope.keep(csg.CrossSection.square([2, 2], true))));
     const block = scope.keep(csg.CrossSection.square([10, 10], true));
-    const chamfered = topEdgePrism(csg, scope, block, { z0: 0, top: 2, size: 1, profile: 'chamfer', step: EDGE_STEP.preview });
+    const chamfered = letterPrism(csg, scope, block, { z0: 0, foot: 0, top: 2, size: 1, profile: 'chamfer', step: EDGE_STEP.preview });
     return { rod: back.volume(), box: box.volume(), outline: outerOutline(csg, scope, ring).area(), chamfered: chamfered.volume() };
   } finally {
     scope.dispose();

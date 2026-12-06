@@ -28,7 +28,7 @@ status.
 ## Install
 
 ```json
-"dependencies": { "maker-kit": "github:dmitryweiner/maker-kit#v0.7.0" }
+"dependencies": { "maker-kit": "github:dmitryweiner/maker-kit#v0.8.0" }
 ```
 
 Each module is its own entry point, so an app imports only what it uses:

@@ -151,14 +151,21 @@ sampleField(field, pw, ph, w, h, x, y);   // bilinear between pixel centres, the
 
 The profile of an edge and the terraces that stand for it, in mm; no CSG
 (`csg/terraces` stacks them into a solid, `docs/csg.md`). Plate Builder
-rounds its plate's edges and its raised texts' tops with it, ClayForm its
+rounds its plate's edges and its raised texts' letters with it, ClayForm its
 letters on a wall and in its mark's relief.
+
+A letter has two edges, both of one size and profile: its top, rounded in,
+and its foot on the face it stands on, rounded out in a cove. An engraved
+letter is the same letter mirrored: its foot is the groove's mouth, its top
+the groove's floor. Pressed into clay, or clay pressed into it, a letter
+with a sharp foot leaves a sharp edge in the clay that catches and tears.
 
 ```ts
 edgeInset(size, 'fillet', t);              // the section's inset at a depth t under the face: size at 0, 0 at t ≥ size
 edgeLevels(size, profile, EDGE_STEP.export);    // the terraces { t, inset }, each piece of the profile ≤ step
 keptEdgeLevels(size, profile, step);       // those closer than EDGE_MIN_GAP merged, the wall's own dropped
-topEdgeSlabs(z0, top, size, profile, step);     // a prism's slabs { inset, z0, z1 }: the wall, then the terraces
+letterEdgeSize(size, height);              // a letter's edge: at most half its height above the face (or depth)
+letterSlabs(z0, foot, top, size, profile, step); // a letter's slabs { inset, z0, z1 }: its foot's (inset < 0), the wall, its top's
 segmentsFor(radius);                       // a circle's segments within CHORD_TOLERANCE (0.01 mm), a multiple of 4
 ```
 
@@ -173,5 +180,11 @@ segmentsFor(radius);                       // a circle's segments within CHORD_T
   profile's round fractions, which would otherwise fall on an app's own
   planes; neighbouring insets differ by at least `EDGE_MIN_GAP` (25 µm), so
   their rings never cross.
+- `letterSlabs`: the foot is the top edge turned over, terrace for terrace
+  (the same levels, their insets negated, heights counted up from `foot`);
+  the widest foot terrace goes down to `z0`, inside what the letter stands
+  on. Each edge takes at most half the height above the face
+  (`letterEdgeSize`); at that size the two edges meet, and their last
+  terraces are one slab on the outline itself.
 - A plate's own slabs (both edges, a rim, edges that meet) are Plate
   Builder's, built on `keptEdgeLevels`.

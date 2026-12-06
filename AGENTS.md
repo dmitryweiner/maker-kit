@@ -7,7 +7,7 @@ presets, the mobile sheet, the progress bar, the worker queue, STL, the 3D
 view, booleans on manifold and the printed thread, the smoke harness and
 the design code. A source-only TypeScript
 package (no build step), installed by git tag:
-`"maker-kit": "github:dmitryweiner/maker-kit#v0.7.0"`. The showcase:
+`"maker-kit": "github:dmitryweiner/maker-kit#v0.8.0"`. The showcase:
 <https://dmitryweiner.github.io/maker-kit/>.
 
 The shared conventions are in `~/projects/CLAUDE.md` and
@@ -95,7 +95,7 @@ needs a real browser → a step in `scripts/smoke.mjs` over the showcase.
   `format`, `history`, `storage`, `projectFile`, `presets`, `progress`
   (the `JobProgress` type), `raster` (a text raster's check, contours of a
   mask, a field's bilinear sample), `edges` (a rounded or chamfered edge's
-  profile and terraces) (`docs/core.md`).
+  profile and terraces; a letter's top and foot) (`docs/core.md`).
 - `src/i18n/` — the kit's own strings, `kit.*` keys, en ru uk he; `en.ts`
   defines `KitKey`.
 - `src/ui/` — DOM, no three: `controls` (the panel), `stepper` (−/+ held),
@@ -113,8 +113,8 @@ needs a real browser → a step in `scripts/smoke.mjs` over the showcase.
 - `src/csg/` — a worker's, on manifold-3d (an optional peer): `manifold`
   (`initCSG`, `CsgScope`, `toManifold`, `fromManifold`, `outerOutline`),
   `thread` (`ThreadForm`, `threadSection`, `threadRod`, `threadHole`),
-  `terraces` (`terraceSolid`, `shrunkRings`, `topEdgePrism`: a rounded
-  top edge as one terraced mesh);
+  `terraces` (`terraceSolid`, `shrunkRings`, `letterPrism`: a letter's
+  rounded top and foot as one terraced mesh);
   tested on the real WASM in node (`docs/csg.md`).
 - `showcase/` — a Vite page with every component, laid out as an app on the
   kit, its box built by a module worker (`box.worker.ts`) and shown by the
@@ -148,7 +148,7 @@ needs a real browser → a step in `scripts/smoke.mjs` over the showcase.
 
 ## What costs what
 
-- `npm run check`: ~4 s (351 tests; `threadHole`'s 1.5 s of them).
+- `npm run check`: ~4 s (361 tests; `threadHole`'s 1.5 s of them).
   `npm run consumer`: ~8 s (its page waits for a csg worker's rod).
   `npm run smoke -- --preview`: ~20 s (a build, 24 accent × language × width
   states, 17 steps with the offline one). CI: about a minute.

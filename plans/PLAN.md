@@ -76,6 +76,7 @@ None at the moment.
 | `v0.5.3` — the name button's width | (2026-11-22, asked in Plate Builder's `plans/PLAN-TEXT-MAGNETS.md`): on a desktop the project's name button is 240 px whatever the name or the `●`, the first to give way on a narrow bar; the tag also carries #31's ↩ ↪. Plate Builder moves to it; the other apps when they next move |
 | K8 — text, fonts and pictures | (2026-11-26, "K8 in detail" below): `ui/fonts`, `ui/textRaster`, `ui/imageImport`, `core/raster`, `3d/heightfield`, from Plate Builder's code and what ClayForm and Case Constructor repeat; tag `v0.6.0`. ClayForm moves to it with its side text and picture (clayform's `plans/PLAN-DECOR.md`), then Plate Builder and Case Constructor drop their copies |
 | K9 — rounded letter edges | (2026-12-03, "K9 in detail" below): `core/edges` and `csg/terraces`, from Plate Builder's letter edges (its M14), for ClayForm's letters on a wall; tag `v0.7.0`. ClayForm moves to it with its letter smoothing (clayform's `plans/PLAN-TEXT.md`), Plate Builder drops its copies |
+| K10 — a letter's foot | (2026-12-06, "K10 in detail" below): `letterSlabs` and `letterPrism` round a letter's foot out as its top in, one size for both; `letterEdgeSize` caps it at half the height. Replaces `topEdgeSlabs` and `topEdgePrism`; tag `v0.8.0`. Plate Builder (raised texts) and ClayForm (side text, the mark) move to it |
 
 Where a module's API below differs from what was built, the deviation at
 the end of this file and `docs/` are right.
@@ -948,6 +949,42 @@ edge in one object, and is the plain prism at size 0. `edgeInset` is its
 own inverse (both profiles are symmetric about their diagonal): ClayForm's
 mark, a relief on a grid, takes from it how far a letter's face drops at a
 distance in from its outline.
+
+## K10 in detail (2026-12-06)
+
+The user, on Plate Builder's and ClayForm's letter smoothing: only the
+letters' tops are rounded; a text sunk into a press mould catches the clay
+at its edges. The letters' feet must be rounded too, by the same setting.
+
+A letter on a stamp has two edges. Its top, rounded in, is the floor of
+the groove it leaves in the clay; its foot, where it stands on the face, is
+the groove's mouth. With a sharp foot the clay keeps a sharp edge there,
+and it is the clay's sharp edge that catches. The other way round (an
+engraved letter in the product, raised in the mould cast from it), the
+same edges meet the clay the other way.
+
+- **Geometry**: the foot is the top edge turned over: the same levels, the
+  same profile and size, the insets negated (the section grown, round
+  joins), heights counted up from the face. The widest foot terrace goes
+  down to the prism's own foot, inside what the letter stands on. Letters
+  closer than twice the edge join at their feet: a ball rolled along the
+  face could not get between them either.
+- **One size for both**: each edge takes at most half the letter's height
+  above the face (`letterEdgeSize`): a letter as high as its old edge now
+  has half of it at its top and half at its foot. At half the height the
+  two edges meet; their last terraces would cross by the jitter, so they
+  become one slab on the outline itself.
+- **API**: `topEdgeSlabs(z0, top, …)` becomes `letterSlabs(z0, foot, top,
+  …)`, `topEdgePrism`'s `TopEdge` becomes `letterPrism`'s `LetterEdges`
+  with `foot`; `shrunkRings` takes a negative inset. No app needs a top
+  edge alone, so the old two are gone: a minor tag, `v0.8.0`.
+- **Apps**: Plate Builder's raised texts stand on the plate's face; their
+  edge's range becomes half the height. ClayForm's side text stands on its
+  curved wall: the foot is put off the wall by the wall's facets' gap (its
+  picture's zero level is too), and the coves are clipped to the text's
+  room. ClayForm's mark is a relief on a grid, not a solid: around a
+  letter, within the edge, the bottom drops to the groove by the profile
+  (`edgeInset` of the distance out from the outline).
 
 ## Risks
 

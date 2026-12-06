@@ -9,7 +9,7 @@ describe('the kit’s csg modules in an app', () => {
     expect(rod).toBeLessThan(Math.PI * 25 * 10);
     expect(box).toBeCloseTo(24);
     expect(outline).toBeCloseTo(16);
-    // a 1 mm chamfer takes about r² / 2 along the 40 mm around the block
-    expect(chamfered).toBeCloseTo(200 - 40 * 0.5, -1);
+    // the foot's cove adds what the top's chamfer takes, and a little at the corners
+    expect(chamfered).toBeCloseTo(200 + (Math.PI + 4) / 3, 0);
   });
 });
