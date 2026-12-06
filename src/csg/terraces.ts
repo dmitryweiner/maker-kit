@@ -1,6 +1,6 @@
 // Terraces of a rounded or chamfered edge (`core/edges`) stacked into one
 // solid: Plate Builder's plate and raised texts, ClayForm's letters on a
-// wall.
+// wall, their tops rounded in and their feet out.
 //
 // The stack is built as one mesh, not as a union of prisms: the union is
 // slow (every slab's cap is a fan of long triangles that crosses every wall
@@ -9,7 +9,7 @@
 // keeps their insets EDGE_MIN_GAP apart.
 
 import type { CrossSection, Manifold } from 'manifold-3d';
-import { CHORD_TOLERANCE, segmentsFor, topEdgeSlabs, type EdgeProfile } from '../core/edges';
+import { CHORD_TOLERANCE, letterSlabs, segmentsFor, type EdgeProfile } from '../core/edges';
 import { toManifold, type CsgApi, type CsgScope } from './manifold';
 
 export type Rings = [number, number][][];
@@ -66,18 +66,22 @@ export function terraceSolid(csg: CsgApi, scope: CsgScope, terraces: readonly Te
   return scope.keep(toManifold(csg, { positions: Float32Array.from(positions), indices: Uint32Array.from(triangles) }));
 }
 
-/** A section shrunk by an inset as rings; an arc's vertices simplified, as a float32 cannot tell them apart. */
+/**
+ * A section shrunk by an inset (grown by a negative one) as rings; an arc's
+ * vertices simplified, as a float32 cannot tell them apart.
+ */
 export function shrunkRings(scope: CsgScope, section: CrossSection, inset: number): Rings {
   if (inset === 0) return section.toPolygons();
-  const offset = scope.keep(section.offset(-inset, 'Round', 2, segmentsFor(inset)));
+  const offset = scope.keep(section.offset(-inset, 'Round', 2, segmentsFor(Math.abs(inset))));
   return scope.keep(offset.simplify(CHORD_TOLERANCE / 10)).toPolygons();
 }
 
-export interface TopEdge {
-  /** the prism's foot and top, mm */
+export interface LetterEdges {
+  /** the prism's foot (inside what it stands on), the face it stands on, its top, mm */
   z0: number;
+  foot: number;
   top: number;
-  /** the fillet's radius or the chamfer's leg, mm; 0 — sharp */
+  /** the fillet's radius or the chamfer's leg on both edges, mm (at most half the height above the face); 0 — sharp */
   size: number;
   profile: EdgeProfile;
   /** `EDGE_STEP.preview` or `.export` */
@@ -85,15 +89,18 @@ export interface TopEdge {
 }
 
 /**
- * A section's prism from z0 to its top, the top edge rounded or chamfered:
- * `topEdgeSlabs` as one terraced mesh, each slab the section shrunk by its
- * inset; the plain prism when the edge is sharp. A stroke thinner than
- * twice the inset has no slab there: its stack ends lower, in a ridge.
+ * A letter's prism from z0 to its top, standing on a face at `foot`: its
+ * top edge rounded or chamfered in, its foot out in a cove of the same size
+ * (`letterSlabs` as one terraced mesh, each slab the section shrunk or grown
+ * by its inset); the plain prism when the edges are sharp. A stroke thinner
+ * than twice the edge has no top terrace there: its stack ends lower, in a
+ * ridge. Letters closer than twice the edge join at their feet. An engraved
+ * letter is this prism mirrored: a groove with a rounded floor and mouth.
  */
-export function topEdgePrism(csg: CsgApi, scope: CsgScope, section: CrossSection, edge: TopEdge): Manifold {
-  const { z0, top, size, profile, step } = edge;
+export function letterPrism(csg: CsgApi, scope: CsgScope, section: CrossSection, edges: LetterEdges): Manifold {
+  const { z0, foot, top, size, profile, step } = edges;
   if (size <= 0) return scope.keep(scope.keep(section.extrude(top - z0)).translate([0, 0, z0]));
-  const terraces = topEdgeSlabs(z0, top, size, profile, step).flatMap((slab) => {
+  const terraces = letterSlabs(z0, foot, top, size, profile, step).flatMap((slab) => {
     const rings = shrunkRings(scope, section, slab.inset);
     return rings.length > 0 ? [{ ...slab, rings }] : [];
   });

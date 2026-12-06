@@ -10,8 +10,9 @@ import {
   edgeInset,
   edgeLevels,
   keptEdgeLevels,
+  letterEdgeSize,
+  letterSlabs,
   segmentsFor,
-  topEdgeSlabs,
 } from './edges';
 
 describe('segmentsFor', () => {
@@ -116,33 +117,75 @@ describe('keptEdgeLevels', () => {
   });
 });
 
-describe('topEdgeSlabs (a raised text’s top edge)', () => {
-  it('is one slab from its foot to its top when sharp', () => {
-    expect(topEdgeSlabs(1.5, 4, 0, 'fillet', EDGE_STEP.export)).toEqual([{ inset: 0, z0: 1.5, z1: 4 }]);
+describe('letterEdgeSize', () => {
+  it('is the size while the top and the foot fit the letter’s height, half of it above that', () => {
+    expect(letterEdgeSize(0.5, 2)).toBe(0.5);
+    expect(letterEdgeSize(1, 2)).toBe(1);
+    expect(letterEdgeSize(1.5, 2)).toBe(1);
   });
 
-  it('stacks the wall, then the terraces, each on the last, the top one at the top', () => {
-    // a 0.5 mm chamfer in a preview: four levels of 0.125 mm
-    const slabs = topEdgeSlabs(1.5, 4, 0.5, 'chamfer', EDGE_STEP.preview);
-    expect(slabs).toHaveLength(5);
-    expect(slabs[0]).toEqual({ inset: 0, z0: 1.5, z1: 4 - 0.5 - EDGE_JITTER });
+  it('takes an engraved letter’s depth as its height; 0 is sharp', () => {
+    expect(letterEdgeSize(1, -1)).toBe(0.5);
+    expect(letterEdgeSize(0, 2)).toBe(0);
+    expect(letterEdgeSize(1, 0)).toBe(0);
+  });
+});
+
+describe('letterSlabs (a letter standing on a face)', () => {
+  // under the face from 1.5, standing on it at 3, 1.5 mm high
+  const [z0, foot, top] = [1.5, 3, 4.5];
+
+  it('is one slab from its foot to its top when sharp', () => {
+    expect(letterSlabs(z0, foot, top, 0, 'fillet', EDGE_STEP.export)).toEqual([{ inset: 0, z0, z1: top }]);
+  });
+
+  it('stacks the foot’s terraces, the wall and the top’s, each on the last, insets a gap apart', () => {
+    // a 0.5 mm chamfer in a preview: four levels of 0.125 mm on each edge
+    const slabs = letterSlabs(z0, foot, top, 0.5, 'chamfer', EDGE_STEP.preview);
+    expect(slabs).toHaveLength(9);
+    expect(slabs[0]).toEqual({ inset: -(0.4375 + EDGE_JITTER), z0, z1: foot + 0.125 + EDGE_JITTER });
+    expect(slabs[4]).toEqual({ inset: 0, z0: foot + 0.5 + EDGE_JITTER, z1: top - 0.5 - EDGE_JITTER });
+    expect(slabs[8]).toEqual({ inset: 0.4375 + EDGE_JITTER, z0: top - 0.125 - EDGE_JITTER, z1: top });
     for (let k = 1; k < slabs.length; k++) {
       expect(slabs[k]!.z0).toBe(slabs[k - 1]!.z1);
       expect(slabs[k]!.inset - slabs[k - 1]!.inset).toBeGreaterThanOrEqual(EDGE_MIN_GAP);
     }
-    expect(slabs.at(-1)).toEqual({ inset: 0.4375 + EDGE_JITTER, z0: 4 - 0.125 - EDGE_JITTER, z1: 4 });
   });
 
-  it('drops a fillet’s last terrace, as close to the wall as the gap', () => {
-    const slabs = topEdgeSlabs(1.5, 4, 1, 'fillet', EDGE_STEP.preview);
-    // four levels, the wall's one dropped: the wall and three terraces
-    expect(slabs.map(({ inset }) => Math.round(inset * 1000) / 1000)).toEqual([0, 0.171, 0.447, 0.807]);
-    expect(slabs[0]!.z1).toBeCloseTo(4 - (1 - Math.cos((3 * Math.PI) / 8)) - EDGE_JITTER, 9);
+  it.each(EDGE_PROFILES)('%s: the foot is the top edge turned over, out instead of in', (profile) => {
+    const slabs = letterSlabs(z0, foot, top, 0.6, profile, EDGE_STEP.export);
+    const n = slabs.length;
+    expect(n % 2).toBe(1);
+    for (let k = 0; k < (n - 1) / 2; k++) {
+      expect(slabs[k]!.inset).toBe(-slabs[n - 1 - k]!.inset);
+      expect(slabs[k]!.z1 - foot).toBeCloseTo(top - slabs[n - 1 - k]!.z0, 12);
+    }
   });
 
-  it('at the largest size, the edge’s foot is under the base’s top, still above the slab’s foot', () => {
-    const slabs = topEdgeSlabs(1.5, 4, 1, 'chamfer', EDGE_STEP.export);
-    expect(slabs[0]!.z1).toBeCloseTo(3 - EDGE_JITTER, 9);
-    expect(slabs[0]!.z1).toBeGreaterThan(1.5);
+  it('drops a fillet’s last terrace on each edge, as close to the wall as the gap', () => {
+    const slabs = letterSlabs(z0, foot, top, 0.75, 'fillet', EDGE_STEP.preview);
+    // four levels on each edge (insets moved by the jitter), the wall's one dropped
+    expect(slabs.map(({ inset }) => Math.round(inset * 1000) / 1000)).toEqual([-0.606, -0.336, -0.129, 0, 0.129, 0.336, 0.606]);
+    expect(slabs[3]!.z0).toBeCloseTo(foot + 0.75 * (1 - Math.cos((3 * Math.PI) / 8)) + EDGE_JITTER, 9);
+  });
+
+  it('takes at most half the height above the face for each edge', () => {
+    expect(letterSlabs(z0, foot, top, 2, 'fillet', EDGE_STEP.export)).toEqual(letterSlabs(z0, foot, top, 0.75, 'fillet', EDGE_STEP.export));
+  });
+
+  it('where the edges meet, their last terraces are one slab on the outline, never one upside down', () => {
+    // a chamfer of half the height: its last levels would cross by the jitter
+    const slabs = letterSlabs(z0, foot, top, 0.75, 'chamfer', EDGE_STEP.export);
+    const middle = slabs[(slabs.length - 1) / 2]!;
+    expect(middle.inset).toBe(0);
+    expect((middle.z0 + middle.z1) / 2).toBeCloseTo((foot + top) / 2, 12);
+    for (const { z0: a, z1: b } of slabs) expect(b).toBeGreaterThan(a);
+    for (let k = 1; k < slabs.length; k++) expect(slabs[k]!.inset - slabs[k - 1]!.inset).toBeGreaterThanOrEqual(EDGE_MIN_GAP);
+  });
+
+  it('keeps its widest foot down from the face to its own foot, inside what it stands on', () => {
+    const slabs = letterSlabs(z0, foot, top, 0.5, 'fillet', EDGE_STEP.export);
+    expect(slabs[0]!.z0).toBe(z0);
+    expect(Math.min(...slabs.map(({ inset }) => inset))).toBe(slabs[0]!.inset);
   });
 });

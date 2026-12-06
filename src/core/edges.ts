@@ -2,6 +2,10 @@
 // that stand for it (Plate Builder's plate and raised texts, ClayForm's
 // letters on a wall). No CSG here: `csg/terraces` stacks them into a solid.
 //
+// A letter has two edges: its top, rounded in, and its foot on the face it
+// stands on, rounded out (a cove). A stamp's letter with a sharp foot is a
+// groove with a sharp mouth in the clay, and the clay catches on it.
+//
 // At a distance t from the edge's face the section is the outline shrunk by
 // the profile's inset at t. The profile is built from terraces: n slabs,
 // each the outline shrunk by the profile's inset at the slab's middle.
@@ -101,16 +105,38 @@ export interface EdgeSlab {
 }
 
 /**
- * A prism's slabs from z0 to its top with the top edge rounded or chamfered
- * (a raised text): the wall, then the edge's terraces, counted down from the
- * top; one slab when the edge is sharp.
+ * The edge a letter standing `height` above its face gets (an engraved
+ * one's depth, either sign): its top and its foot share the height, each at
+ * most half of it.
  */
-export function topEdgeSlabs(z0: number, top: number, size: number, profile: EdgeProfile, step: number): EdgeSlab[] {
-  const levels = keptEdgeLevels(size, profile, step);
+export function letterEdgeSize(size: number, height: number): number {
+  return Math.max(0, Math.min(size, Math.abs(height) / 2));
+}
+
+/**
+ * A letter's slabs from z0 (inside what it stands on) up to its top,
+ * standing on a face at `foot`: the foot's terraces, grown out of the
+ * section (negative insets; the widest one down to z0), the wall, the top
+ * edge's terraces, shrunk into it; both edges of one size and profile
+ * (`letterEdgeSize`), the foot the top edge turned over. One slab when the
+ * edges are sharp. An engraved letter is the same letter mirrored: its foot
+ * is the groove's mouth, its top the groove's floor.
+ */
+export function letterSlabs(z0: number, foot: number, top: number, size: number, profile: EdgeProfile, step: number): EdgeSlab[] {
+  const levels = keptEdgeLevels(letterEdgeSize(size, top - foot), profile, step);
   const ends = levels.map(({ t }) => t + EDGE_JITTER);
-  const wall: EdgeSlab = { inset: 0, z0, z1: top - (ends.at(-1) ?? 0) };
-  const terraces = levels
+  // at half the height the two edges meet: their last terraces are one slab, on the outline
+  const meet = levels.length > 0 && top - foot - 2 * ends.at(-1)! < EDGE_MIN_GAP;
+  const terraces = meet ? levels.slice(0, -1) : levels;
+  const m = terraces.length;
+  const feet = terraces.map(({ inset }, k): EdgeSlab => ({
+    inset: -(inset + EDGE_JITTER),
+    z0: k === 0 ? z0 : foot + ends[k - 1]!,
+    z1: foot + ends[k]!,
+  }));
+  const wall: EdgeSlab = { inset: 0, z0: m === 0 ? z0 : foot + ends[m - 1]!, z1: m === 0 ? top : top - ends[m - 1]! };
+  const tops = terraces
     .map(({ inset }, k): EdgeSlab => ({ inset: inset + EDGE_JITTER, z0: top - ends[k]!, z1: k === 0 ? top : top - ends[k - 1]! }))
     .toReversed();
-  return [wall, ...terraces];
+  return [...feet, wall, ...tops];
 }
